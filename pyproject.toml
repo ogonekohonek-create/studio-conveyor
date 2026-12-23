@@ -1,35 +1,8 @@
-# СЕГМЕНТ 1 НАЧАЛО
-# @ANCHOR:1.1 (pyproject.toml)
-[project]
-name = "studio-conveyor"
-version = "1.0.0"
-description = "HTML Конвейер и Плата Итераций"
-requires-python = ">=3.11"
-dependencies = [
-    "flet>=0.25.0",
-]
-
-[tool.flet]
-org = "com.custom.studioconveyor"
-product = "Studio Conveyor"
-
-[tool.flet.android]
-permissions = [
-    "android.permission.INTERNET",
-    "android.permission.READ_EXTERNAL_STORAGE",
-    "android.permission.WRITE_EXTERNAL_STORAGE",
-    "android.permission.MANAGE_EXTERNAL_STORAGE"
-]
-# @/ANCHOR:1.1
-# СЕГМЕНТ 1 КОНЕЦ
-# СЕГМЕНТ 2 НАЧАЛО
-# @ANCHOR:2.1 (.github/workflows/build.yml)
 name: Build Android APK
 
 on:
   workflow_dispatch:
   push:
-    branches: [ main, master ]
 
 jobs:
   build:
@@ -49,6 +22,9 @@ jobs:
           distribution: "temurin"
           java-version: "17"
 
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -60,12 +36,10 @@ jobs:
           pip install flet
 
       - name: Build APK
-        run: flet build apk --yes
+        run: flet build apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: StudioConveyor-APK
           path: build/apk/*.apk
-# @/ANCHOR:2.1
-# СЕГМЕНТ 2 КОНЕЦ
