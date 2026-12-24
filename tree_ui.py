@@ -3,6 +3,8 @@ import flet.canvas as cv
 import engine
 from tree_layout import get_day_color, compute_tree_layout
 
+Btn = getattr(ft, "Button", None) or getattr(ft, "ElevatedButton")
+
 class MobileTreeView(ft.Container):
     def __init__(self, page: ft.Page, kind, title, hot_color, active_bg, target_rgb, prefix_tag, get_mgr, on_refresh_all):
         super().__init__(expand=True)
@@ -22,7 +24,7 @@ class MobileTreeView(ft.Container):
         self.node_boxes = {}
 
         self.info_text = ft.Text(f"{self.title}", size=14, weight=ft.FontWeight.BOLD, color=self.hot_color)
-        self.btn_checkout = ft.ElevatedButton("🎯 Взять за основу", bgcolor="#16a34a", color="white", visible=False, on_click=self._on_checkout_click)
+        self.btn_checkout = Btn("🎯 Взять за основу", bgcolor="#16a34a", color="white", visible=False, on_click=self._on_checkout_click)
         self.btn_rename = ft.OutlinedButton("✏️ Подпись", visible=False, on_click=self._on_rename_click)
         self.canvas = cv.Canvas(shapes=[], expand=True)
         self.gesture = ft.GestureDetector(content=self.canvas, on_tap_up=self._on_tap, on_pan_update=self._on_pan, expand=True)
@@ -81,7 +83,7 @@ class MobileTreeView(ft.Container):
         dlg = ft.AlertDialog(
             title=ft.Text(f"Пометка для {self.prefix_tag}{self.selected_num}"),
             content=tf,
-            actions=[ft.TextButton("Отмена", on_click=lambda ev: self.page_ref.pop_dialog()), ft.ElevatedButton("Сохранить", on_click=save_note)],
+            actions=[ft.TextButton("Отмена", on_click=lambda ev: self.page_ref.pop_dialog()), Btn("Сохранить", on_click=save_note)],
         )
         self.page_ref.show_dialog(dlg)
 
