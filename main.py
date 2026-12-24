@@ -2,6 +2,7 @@ import os
 import json
 import threading
 import flet as ft
+import flet_permission_handler as fph
 import engine
 from storage import IterationManager
 from builder import validate_input_text, run_inject_anchors, run_build_pipeline
@@ -20,6 +21,9 @@ class MobileStudioApp:
         self.page.bgcolor = "#0b0e14"
         self.page.padding = 0
 
+        self.perm_handler = fph.PermissionHandler()
+        self.page.overlay.append(self.perm_handler)
+
         cfg = self._load_cfg()
         self.base_dir = cfg.get("base_dir") or DEFAULT_PHONE_DIR
         self.chunk_lines = int(cfg.get("chunk_lines") or 50)
@@ -29,8 +33,17 @@ class MobileStudioApp:
         self.status_text = ft.Text("Готов к работе.", size=13, weight=ft.FontWeight.BOLD, color="#e2e8f0")
         self.status_box = ft.Container(content=self.status_text, padding=10, bgcolor="#1e293b", border_radius=8)
 
+        self.perm_banner = ft.Container(
+            padding=12, bgcolor="#451a03", border_radius=10, visible=False,
+            content=ft.Column([
+                ft.Text("⚠️ Нет доступа к файлам", size=14, weight=ft.FontWeight.BOLD, color="#fcd34d"),
+                ft.Text("Нажмите кнопку ниже и включите переключатель «Доступ ко всем файлам».", size=12, color="#fde68a"),
+                Btn("🔓 Разрешить доступ к файлам", bgcolor="#d97706", color="white", on_click=self._request_storage_access),
+            ], spacing=6)
+        )
+
         self.code_input = ft.TextField(
-            multiline=True, min_lines=10, max_lines=16,
+            multiline=True, min_lines=9, max_lines=15,
             hint_text="Вставьте сегменты, якоря @ANCHOR или блоки БЫЛО/СТАЛО...",
             text_style=ft.TextStyle(font_family="monospace", size=12),
             border_color="#334155", bgcolor="#0f172a", on_change=self._on_code_change, expand=True,
@@ -49,11 +62,12 @@ class MobileStudioApp:
             padding=12, expand=True,
             content=ft.Column([
                 self.header_info,
+                self.perm_banner,
                 ft.Row([btn_paste, btn_clear, btn_anchors, btn_preview], wrap=True, spacing=6),
                 self.code_input,
                 self.status_box,
                 ft.Row([ft.Container(content=btn_build, expand=True)]),
-            ], spacing=10, expand=True),
+            ], spacing=8, expand=True),
         )
 
         self.tree_site = MobileTreeView(self.page, "SITE", "🌐 Сайт", "#10b981", "#064e3b", (21, 128, 61), "#", lambda: self.site_manager, self._refresh_all)
@@ -73,7 +87,7 @@ class MobileStudioApp:
                     Btn("🔓 Доступ к файлам", bgcolor="#d97706", color="white", on_click=self._request_storage_access),
                 ], wrap=True, spacing=8),
                 ft.Divider(),
-                ft.Text("Нажмите «Доступ к файлам» и включите переключатель для Studio Conveyor.", size=12, color="#94a3b8"),
+                ft.Text("После включения доступа нажмите «Сохранить» для загрузки веток.", size=12, color="#94a3b8"),
             ], spacing=14)
         )
 
@@ -91,11 +105,24 @@ class MobileStudioApp:
         )
         self.page.add(ft.SafeArea(content=self.body_host, expand=True), self.nav_bar)
         self._refresh_all()
+    def _has_storage_access(self):
+        try:
+            os.listdir("/storage/emulated/0")
+            return True
+        except PermissionError:
+            return False
+        except Exception:
+            return True
+
     async def _request_storage_access(self, e=None):
         try:
-            await self.page.launch_url("package:com.custom.studioconveyor")
+            await self.perm_handler.request_permission_async(fph.PermissionType.MANAGE_EXTERNAL_STORAGE)
         except Exception:
-            pass
+            try:
+                self.perm_handler.request_permission(fph.PermissionType.MANAGE_EXTERNAL_STORAGE)
+            except Exception:
+                pass
+        self._refresh_all()
 
     def _load_cfg(self):
         try:
@@ -150,6 +177,7 @@ class MobileStudioApp:
         await self.page.launch_url(f"http://127.0.0.1:{engine.PORT}/")
 
     def _refresh_all(self, status_msg=None):
+        self.perm_banner.visible = not self._has_storage_access()
         self.site_manager.load_and_sync()
         self.srv_manager.load_and_sync()
         self.studio_manager.load_and_sync()
