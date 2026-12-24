@@ -28,7 +28,9 @@ jobs:
           pip install --upgrade flet
 
       - name: Build APK
-        run: yes | flet build apk
+        run: |
+          python -m py_compile *.py
+          yes | flet build apk --android-permissions android.permission.MANAGE_EXTERNAL_STORAGE=True android.permission.READ_EXTERNAL_STORAGE=True android.permission.WRITE_EXTERNAL_STORAGE=True
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
