@@ -9,6 +9,7 @@ from tree_ui import MobileTreeView
 
 Btn = getattr(ft, "Button", None) or getattr(ft, "ElevatedButton")
 CFG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "app_config.json")
+DEFAULT_PHONE_DIR = "/storage/emulated/0/Download/wol/AutoHTML"
 
 class MobileStudioApp:
     def __init__(self, page: ft.Page):
@@ -20,7 +21,7 @@ class MobileStudioApp:
         self.page.padding = 0
 
         cfg = self._load_cfg()
-        self.base_dir = cfg.get("base_dir") or engine.DEFAULT_WORK_DIR
+        self.base_dir = cfg.get("base_dir") or DEFAULT_PHONE_DIR
         self.chunk_lines = int(cfg.get("chunk_lines") or 50)
         self._init_managers()
 
@@ -67,9 +68,12 @@ class MobileStudioApp:
                 ft.Text("⚙️ Настройки конвейера", size=18, weight=ft.FontWeight.BOLD),
                 self.path_field,
                 self.chunk_field,
-                Btn("💾 Сохранить настройки", bgcolor="#2563eb", color="white", on_click=self._save_settings),
+                ft.Row([
+                    Btn("💾 Сохранить", bgcolor="#2563eb", color="white", on_click=self._save_settings),
+                    Btn("🔓 Доступ к файлам", bgcolor="#d97706", color="white", on_click=self._request_storage_access),
+                ], wrap=True, spacing=8),
                 ft.Divider(),
-                ft.Text("Разрешите приложению «Доступ ко всем файлам» в настройках Android.", size=12, color="#94a3b8"),
+                ft.Text("Нажмите «Доступ к файлам» и включите переключатель для Studio Conveyor.", size=12, color="#94a3b8"),
             ], spacing=14)
         )
 
@@ -87,6 +91,11 @@ class MobileStudioApp:
         )
         self.page.add(ft.SafeArea(content=self.body_host, expand=True), self.nav_bar)
         self._refresh_all()
+    async def _request_storage_access(self, e=None):
+        try:
+            await self.page.launch_url("package:com.custom.studioconveyor")
+        except Exception:
+            pass
 
     def _load_cfg(self):
         try:
@@ -100,13 +109,13 @@ class MobileStudioApp:
     def _init_managers(self):
         self.main_file = os.path.join(self.base_dir, "index.html")
         self.cad_server_py = os.path.join(self.base_dir, "CAD_Server", "server.py")
-        self.studio_file = os.path.join(self.base_dir, "studio_source.pyw")
+        self.studio_file = os.path.join(self.base_dir, "studio.pyw")
         self.site_manager = IterationManager(os.path.join(self.base_dir, "Итерации"), os.path.join(self.base_dir, "tree.json"), self.main_file, ".html", 500)
         self.srv_manager = IterationManager(os.path.join(self.base_dir, "Итерации_сервер"), os.path.join(self.base_dir, "tree_server.json"), self.cad_server_py, ".py", 1)
         self.studio_manager = IterationManager(os.path.join(self.base_dir, "Итерации_студия"), os.path.join(self.base_dir, "tree_studio.json"), self.studio_file, ".pyw", 1, flat_mode=True)
 
     def _save_settings(self, e):
-        self.base_dir = (self.path_field.value or "").strip() or engine.DEFAULT_WORK_DIR
+        self.base_dir = (self.path_field.value or "").strip() or DEFAULT_PHONE_DIR
         try:
             self.chunk_lines = max(5, min(500, int(self.chunk_field.value or 50)))
         except Exception:
