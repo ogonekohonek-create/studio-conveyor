@@ -69,20 +69,23 @@ class IterationManager:
             except Exception:
                 self.nodes = {}
         disk_files = {}
-        if os.path.isdir(self.root_dir):
-            if self.flat_mode:
-                for fname in os.listdir(self.root_dir):
-                    num = self.parse_leading_number(fname)
-                    if num is not None:
-                        disk_files[str(num)] = fname
-            else:
-                for sub in os.listdir(self.root_dir):
-                    sub_path = os.path.join(self.root_dir, sub)
-                    if os.path.isdir(sub_path) and sub.isdigit():
-                        for fname in os.listdir(sub_path):
-                            num = self.parse_leading_number(fname)
-                            if num is not None:
-                                disk_files[str(num)] = fname
+        try:
+            if os.path.isdir(self.root_dir):
+                if self.flat_mode:
+                    for fname in os.listdir(self.root_dir):
+                        num = self.parse_leading_number(fname)
+                        if num is not None:
+                            disk_files[str(num)] = fname
+                else:
+                    for sub in os.listdir(self.root_dir):
+                        sub_path = os.path.join(self.root_dir, sub)
+                        if os.path.isdir(sub_path) and sub.isdigit():
+                            for fname in os.listdir(sub_path):
+                                num = self.parse_leading_number(fname)
+                                if num is not None:
+                                    disk_files[str(num)] = fname
+        except PermissionError:
+            return
         sorted_nums = sorted(int(k) for k in disk_files.keys())
         for idx, num_int in enumerate(sorted_nums):
             num_str = str(num_int)
@@ -103,12 +106,15 @@ class IterationManager:
         for num_str in list(self.nodes.keys()):
             if num_str not in disk_files:
                 del self.nodes[num_str]
-        if not self.nodes and os.path.exists(self.target_file):
-            with open(self.target_file, "r", encoding="utf-8") as f:
-                content = f.read()
-            self.create_iteration(content, parent=None, note="базовая", write_target=False)
-        elif self.nodes and (not self.active_num or str(self.active_num) not in self.nodes):
-            self.active_num = max(int(k) for k in self.nodes.keys())
+        try:
+            if not self.nodes and os.path.exists(self.target_file):
+                with open(self.target_file, "r", encoding="utf-8") as f:
+                    content = f.read()
+                self.create_iteration(content, parent=None, note="базовая", write_target=False)
+            elif self.nodes and (not self.active_num or str(self.active_num) not in self.nodes):
+                self.active_num = max(int(k) for k in self.nodes.keys())
+        except PermissionError:
+            return
         self.save_db()
 
     def save_db(self):
