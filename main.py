@@ -7,6 +7,7 @@ from storage import IterationManager
 from builder import validate_input_text, run_inject_anchors, run_build_pipeline
 from tree_ui import MobileTreeView
 
+Btn = getattr(ft, "Button", None) or getattr(ft, "ElevatedButton")
 CFG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "app_config.json")
 
 class MobileStudioApp:
@@ -34,11 +35,11 @@ class MobileStudioApp:
             border_color="#334155", bgcolor="#0f172a", on_change=self._on_code_change, expand=True,
         )
 
-        btn_paste = ft.ElevatedButton("📋 Вставить", bgcolor="#2563eb", color="white", on_click=self._on_paste_click)
+        btn_paste = Btn("📋 Вставить", bgcolor="#2563eb", color="white", on_click=self._on_paste_click)
         btn_clear = ft.OutlinedButton("🗑️ Очистить", on_click=self._on_clear_click)
-        btn_anchors = ft.ElevatedButton("🔑 Якоря", bgcolor="#334155", color="white", on_click=self._on_inject_anchors)
+        btn_anchors = Btn("🔑 Якоря", bgcolor="#334155", color="white", on_click=self._on_inject_anchors)
         btn_preview = ft.OutlinedButton("🌐 Браузер", on_click=self._open_browser)
-        btn_build = ft.ElevatedButton(
+        btn_build = Btn(
             "⚡ Собрать и обновить", bgcolor="#16a34a", color="white", height=48,
             style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=10)), on_click=self._on_build_all,
         )
@@ -66,7 +67,7 @@ class MobileStudioApp:
                 ft.Text("⚙️ Настройки конвейера", size=18, weight=ft.FontWeight.BOLD),
                 self.path_field,
                 self.chunk_field,
-                ft.ElevatedButton("💾 Сохранить настройки", bgcolor="#2563eb", color="white", on_click=self._save_settings),
+                Btn("💾 Сохранить настройки", bgcolor="#2563eb", color="white", on_click=self._save_settings),
                 ft.Divider(),
                 ft.Text("Разрешите приложению «Доступ ко всем файлам» в настройках Android.", size=12, color="#94a3b8"),
             ], spacing=14)
