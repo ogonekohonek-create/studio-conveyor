@@ -1,10 +1,13 @@
 import os
+import json
 import threading
 import flet as ft
 import engine
 from storage import IterationManager
 from builder import validate_input_text, run_inject_anchors, run_build_pipeline
 from tree_ui import MobileTreeView
+
+CFG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "app_config.json")
 
 class MobileStudioApp:
     def __init__(self, page: ft.Page):
@@ -15,8 +18,9 @@ class MobileStudioApp:
         self.page.bgcolor = "#0b0e14"
         self.page.padding = 0
 
-        self.base_dir = self.page.client_storage.get("base_dir") or engine.DEFAULT_WORK_DIR
-        self.chunk_lines = int(self.page.client_storage.get("chunk_lines") or 50)
+        cfg = self._load_cfg()
+        self.base_dir = cfg.get("base_dir") or engine.DEFAULT_WORK_DIR
+        self.chunk_lines = int(cfg.get("chunk_lines") or 50)
         self._init_managers()
 
         self.header_info = ft.Text("", size=12, weight=ft.FontWeight.BOLD, color="#10b981")
@@ -83,6 +87,15 @@ class MobileStudioApp:
         self.page.add(ft.SafeArea(content=self.body_host, expand=True), self.nav_bar)
         self._refresh_all()
 
+    def _load_cfg(self):
+        try:
+            if os.path.exists(CFG_FILE):
+                with open(CFG_FILE, "r", encoding="utf-8") as f:
+                    return json.load(f)
+        except Exception:
+            pass
+        return {}
+
     def _init_managers(self):
         self.main_file = os.path.join(self.base_dir, "index.html")
         self.cad_server_py = os.path.join(self.base_dir, "CAD_Server", "server.py")
@@ -97,8 +110,11 @@ class MobileStudioApp:
             self.chunk_lines = max(5, min(500, int(self.chunk_field.value or 50)))
         except Exception:
             self.chunk_lines = 50
-        self.page.client_storage.set("base_dir", self.base_dir)
-        self.page.client_storage.set("chunk_lines", self.chunk_lines)
+        try:
+            with open(CFG_FILE, "w", encoding="utf-8") as f:
+                json.dump({"base_dir": self.base_dir, "chunk_lines": self.chunk_lines}, f)
+        except Exception:
+            pass
         self._init_managers()
         self._refresh_all("✅ Настройки сохранены и папки синхронизированы.")
 
