@@ -4,6 +4,7 @@ import engine
 from tree_layout import get_day_color, compute_tree_layout
 
 Btn = getattr(ft, "Button", None) or getattr(ft, "ElevatedButton")
+CENTER_ALIGN = ft.Alignment.CENTER if hasattr(ft, "Alignment") else ft.alignment.center
 
 class MobileTreeView(ft.Container):
     def __init__(self, page: ft.Page, kind, title, hot_color, active_bg, target_rgb, prefix_tag, get_mgr, on_refresh_all):
@@ -36,7 +37,7 @@ class MobileTreeView(ft.Container):
         ], spacing=8)
 
         top_panel = ft.Container(
-            padding=ft.padding.symmetric(horizontal=10, vertical=6),
+            padding=8,
             bgcolor="#0f172a",
             content=ft.Column([ft.Row([self.info_text]), ft.Row([self.btn_checkout, self.btn_rename], spacing=8)], spacing=4)
         )
@@ -147,7 +148,7 @@ class MobileTreeView(ft.Container):
             shapes.append(cv.Rect(x=px1, y=py1, width=px2 - px1, height=py2 - py1, border_radius=8 * self.zoom, paint=ft.Paint(color=bg_col, style=ft.PaintingStyle.FILL)))
             shapes.append(cv.Rect(x=px1, y=py1, width=px2 - px1, height=py2 - py1, border_radius=8 * self.zoom, paint=ft.Paint(color=brd_col, stroke_width=2.0 if (is_act or is_sel) else 1.2, style=ft.PaintingStyle.STROKE)))
             if self.zoom >= 0.45:
-                shapes.append(cv.Text(x=cx, y=cy, text=label, alignment=ft.alignment.center, style=ft.TextStyle(size=font_sz, color=txt_col, weight=ft.FontWeight.BOLD if is_act else ft.FontWeight.NORMAL)))
+                shapes.append(cv.Text(x=cx, y=cy, text=label, alignment=CENTER_ALIGN, style=ft.TextStyle(size=font_sz, color=txt_col, weight=ft.FontWeight.BOLD if is_act else ft.FontWeight.NORMAL)))
         self.canvas.shapes = shapes
         if self.page_ref:
             self.update()
